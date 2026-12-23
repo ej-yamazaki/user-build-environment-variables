@@ -1,0 +1,4 @@
+<?jelly escape-by-default='true'?>
+<div>
+  Adds environment variables configured in a Jenkins user's profile to builds that user explicitly initiates.
+</div>

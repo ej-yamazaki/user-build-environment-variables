@@ -1,0 +1,7 @@
+target/
+.m2/
+.jenkins-dev/
+.idea/
+.vscode/
+*.iml
+*.log
