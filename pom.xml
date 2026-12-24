@@ -24,6 +24,7 @@
     <jenkins-bom.version>${jenkins.version}</jenkins-bom.version>
     <bom.version>7583.vcc321db_c34c1</bom.version>
     <changelist>-SNAPSHOT</changelist>
+    <maven.compiler.proc>full</maven.compiler.proc>
   </properties>
 
   <dependencyManagement>

@@ -106,6 +106,28 @@ public class UserBuildEnvironmentVariablesTest {
         jenkins.assertBuildStatusSuccess(build);
         assertLogContains(build, "USER_BUILD_TOKEN=user-value");
         assertLogContains(build, "JOB_TOKEN=job-value");
+        assertLogContains(build, "[UserBuildEnvironment] Applied:");
+        assertLogContains(build, "[UserBuildEnvironment]   USER_BUILD_TOKEN");
+        assertLogContains(build, "[UserBuildEnvironment] Overridden by build parameters:");
+        assertLogContains(build, "[UserBuildEnvironment]   JOB_TOKEN");
+    }
+
+    @Test
+    public void logsUserAndAppliedNamesWithoutValues() throws Exception {
+        configureUser(
+                "logging-user",
+                "MY_CUSTOM_VARIABLE=sensitive-configured-value\nENV_VARIABLE=\n");
+        FreeStyleProject project = jenkins.createFreeStyleProject("console-report");
+        project.getBuildersList().add(echo("console_marker"));
+
+        FreeStyleBuild build = startForUser(project, "logging-user");
+        String log = String.join("\n", build.getLog(1000));
+
+        assertTrue(log.contains("[UserBuildEnvironment] User: logging-user"));
+        assertTrue(log.contains("[UserBuildEnvironment] Applied:"));
+        assertTrue(log.contains("[UserBuildEnvironment]   MY_CUSTOM_VARIABLE"));
+        assertTrue(log.contains("[UserBuildEnvironment]   ENV_VARIABLE (empty)"));
+        assertFalse(log.contains("sensitive-configured-value"));
     }
 
     @Test
@@ -176,6 +198,7 @@ public class UserBuildEnvironmentVariablesTest {
 
         assertLogContains(build, "USER_BUILD_TOKEN=");
         assertFalse(build.getLog().contains("must-not-appear"));
+        assertFalse(build.getLog().contains("[UserBuildEnvironment]"));
     }
 
     @Test
@@ -232,9 +255,11 @@ public class UserBuildEnvironmentVariablesTest {
 
     @Test
     public void downstreamFreestyleBuildReceivesOriginalUserVariables() throws Exception {
-        configureUser("alice", "DOWNSTREAM_TOKEN=from-alice");
+        configureUser("alice", "DOWNSTREAM_TOKEN=from-alice\nDOWNSTREAM_PARAMETER=user-value");
         FreeStyleProject downstream = jenkins.createFreeStyleProject("downstream");
-        downstream.getBuildersList().add(echo("DOWNSTREAM_TOKEN"));
+        downstream.addProperty(new ParametersDefinitionProperty(
+                new StringParameterDefinition("DOWNSTREAM_PARAMETER", "parameter-value")));
+        downstream.getBuildersList().add(echo("DOWNSTREAM_TOKEN", "DOWNSTREAM_PARAMETER"));
         FreeStyleProject upstream = jenkins.createFreeStyleProject("upstream");
         upstream.getPublishersList().add(new BuildTrigger(downstream.getFullName(), Result.SUCCESS));
 
@@ -244,6 +269,13 @@ public class UserBuildEnvironmentVariablesTest {
 
         jenkins.assertBuildStatusSuccess(downstreamBuild);
         assertLogContains(downstreamBuild, "DOWNSTREAM_TOKEN=from-alice");
+        assertLogContains(downstreamBuild, "[UserBuildEnvironment] User: alice");
+        assertLogContains(downstreamBuild, "[UserBuildEnvironment] Applied:");
+        assertLogContains(downstreamBuild, "[UserBuildEnvironment]   DOWNSTREAM_TOKEN");
+        assertLogContains(downstreamBuild, "[UserBuildEnvironment] Overridden by build parameters:");
+        assertLogContains(downstreamBuild, "[UserBuildEnvironment]   DOWNSTREAM_PARAMETER");
+        assertLogContains(downstreamBuild, "DOWNSTREAM_PARAMETER=parameter-value");
+        assertFalse(downstreamBuild.getLog().contains("DOWNSTREAM_PARAMETER=user-value"));
     }
 
     @Test

@@ -77,10 +77,17 @@ upstream build records are consulted only when Jenkins marks the embedded chain 
 embedded list is malformed.
 
 At run start, the plugin captures a run-local snapshot, so later profile changes do not affect that
-run while subsequent builds receive current settings. Existing environment entries
-are not overwritten. This preserves variables already assembled from build parameters, Freestyle
-configuration, Jenkins, or other earlier contributors. Pipeline `environment` handling and later
-contributors can still apply their normal Jenkins precedence after this extension point runs.
+run while subsequent builds receive current settings. Existing environment entries are not
+overwritten. If a build parameter actually contributes an environment variable with the same name,
+the user variable is skipped and the parameter retains precedence. Other existing environment
+entries are preserved but are not reported as parameter overrides. Pipeline `environment` handling
+and later contributors can still apply their normal Jenkins precedence after this extension point
+runs.
+
+When at least one user-defined variable is applied or overridden by a build parameter, the build log
+reports the initiating user and the affected variable names. Empty applied values are marked
+`(empty)`, and configured values are never included in this report. Builds with no applicable
+user-defined variables produce no report.
 
 ## Install
 
